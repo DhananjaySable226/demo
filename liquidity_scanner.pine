@@ -1,39 +1,16 @@
 //@version=5
 indicator("Gold Institutional Liquidity Scanner [SMC]", shorttitle="Gold Liquidity [SMC]", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
 
-// ==========================================
-// 1. INPUT SETTINGS
-// ==========================================
-grp_liq    = "1. Liquidity Pools (BSL / SSL)"
-show_bsl   = input.bool(true, "Show Buy-Side Liquidity (BSL - वरचे SL)", group=grp_liq)
-show_ssl   = input.bool(true, "Show Sell-Side Liquidity (SSL - खालचे SL)", group=grp_liq)
-pivot_len  = input.int(5, "Swing Lookback (कॅन्डल्स)", minval=2, maxval=20, group=grp_liq)
-extend_len = input.int(30, "Line Extension Bars", minval=5, maxval=100, group=grp_liq)
+// 1. Inputs
+show_bsl   = input.bool(true, "Show Buy-Side Liquidity (BSL - वरचे SL)")
+show_ssl   = input.bool(true, "Show Sell-Side Liquidity (SSL - खालचे SL)")
+pivot_len  = input.int(5, "Swing Lookback", minval=2, maxval=20)
+show_fvg   = input.bool(true, "Show Fair Value Gaps (FVG)")
+show_sweep = input.bool(true, "Show Sweep Signals")
 
-grp_fvg    = "2. Fair Value Gaps (FVG - Imbalance)"
-show_fvg   = input.bool(true, "Show Fair Value Gaps (FVG Boxes)", group=grp_fvg)
-fvg_extend = input.int(20, "FVG Box Width", minval=5, maxval=50, group=grp_fvg)
-
-grp_alerts = "3. Signals & Sweeps"
-show_sweep = input.bool(true, "Show Sweep Reversal Signals", group=grp_alerts)
-
-// ==========================================
-// 2. COLORS
-// ==========================================
-c_bsl        = color.new(#FF5252, 10)  // Bright Red
-c_ssl        = color.new(#00E676, 10)  // Bright Green
-c_bull_fvg   = color.new(#00B0FF, 80)  // Cyan box
-c_bear_fvg   = color.new(#FF9100, 80)  // Orange box
-
-// ==========================================
-// 3. PIVOT HIGH / LOW (SWING LIQUIDITY)
-// ==========================================
+// 2. Swings
 ph = ta.pivothigh(high, pivot_len, pivot_len)
 pl = ta.pivotlow(low, pivot_len, pivot_len)
-
-// Always plot visual markers on pivots so mobile users IMMEDIATELY see it works
-plotshape(show_bsl and not na(ph), title="BSL Pivot Marker", style=shape.circle, location=location.abovebar, offset=-pivot_len, color=color.red, size=size.tiny)
-plotshape(show_ssl and not na(pl), title="SSL Pivot Marker", style=shape.circle, location=location.belowbar, offset=-pivot_len, color=color.green, size=size.tiny)
 
 var float active_bsl = na
 var float active_ssl = na
@@ -43,57 +20,38 @@ var line line_ssl = na
 var label lbl_bsl = na
 var label lbl_ssl = na
 
-// Draw BSL (Resistance / Buy-Side Liquidity Pool) extending to current price
+// 3. Draw BSL (Resistance Liquidity Pool)
 if not na(ph)
     active_bsl := high[pivot_len]
     if show_bsl
         line.delete(line_bsl)
         label.delete(lbl_bsl)
-        line_bsl := line.new(x1=bar_index - pivot_len, y1=active_bsl, x2=bar_index + extend_len, y2=active_bsl, 
-                             color=c_bsl, width=2, style=line.style_dashed, extend=extend.right)
-        lbl_bsl := label.new(x=bar_index + 10, y=active_bsl, text="🔴 BSL (Stop-Loss Pool)", 
-                             color=color.red, textcolor=color.white, style=label.style_label_left, size=size.small)
+        line_bsl := line.new(bar_index - pivot_len, active_bsl, bar_index + 20, active_bsl, color=color.red, width=2, style=line.style_dashed, extend=extend.right)
+        lbl_bsl := label.new(bar_index, active_bsl, "🔴 BSL (Liquidity)", color=color.red, textcolor=color.white, style=label.style_label_left, size=size.small)
 
-// Draw SSL (Support / Sell-Side Liquidity Pool) extending to current price
+// 4. Draw SSL (Support Liquidity Pool)
 if not na(pl)
     active_ssl := low[pivot_len]
     if show_ssl
         line.delete(line_ssl)
         label.delete(lbl_ssl)
-        line_ssl := line.new(x1=bar_index - pivot_len, y1=active_ssl, x2=bar_index + extend_len, y2=active_ssl, 
-                             color=c_ssl, width=2, style=line.style_dashed, extend=extend.right)
-        lbl_ssl := label.new(x=bar_index + 10, y=active_ssl, text="🟢 SSL (Stop-Loss Pool)", 
-                             color=color.green, textcolor=color.white, style=label.style_label_left, size=size.small)
+        line_ssl := line.new(bar_index - pivot_len, active_ssl, bar_index + 20, active_ssl, color=color.green, width=2, style=line.style_dashed, extend=extend.right)
+        lbl_ssl := label.new(bar_index, active_ssl, "🟢 SSL (Liquidity)", color=color.green, textcolor=color.white, style=label.style_label_left, size=size.small)
 
-// ==========================================
-// 4. FAIR VALUE GAPS (FVG)
-// ==========================================
-bull_fvg = show_fvg and (low[0] > high[2])
-bear_fvg = show_fvg and (low[2] > high[0])
+// 5. Fair Value Gaps (FVG)
+if show_fvg and (low[0] > high[2])
+    box.new(bar_index - 1, low[0], bar_index + 15, high[2], border_color=color.teal, bgcolor=color.new(color.teal, 85))
 
-if bull_fvg
-    box.new(left=bar_index - 1, top=low[0], right=bar_index + fvg_extend, bottom=high[2], 
-            border_color=color.blue, bgcolor=c_bull_fvg, border_style=line.style_dotted)
+if show_fvg and (low[2] > high[0])
+    box.new(bar_index - 1, low[2], bar_index + 15, high[0], border_color=color.orange, bgcolor=color.new(color.orange, 85))
 
-if bear_fvg
-    box.new(left=bar_index - 1, top=low[2], right=bar_index + fvg_extend, bottom=high[0], 
-            border_color=color.orange, bgcolor=c_bear_fvg, border_style=line.style_dotted)
-
-// ==========================================
-// 5. LIQUIDITY SWEEP SIGNALS (STOP HUNTS)
-// ==========================================
-// Bullish Sweep: Price breaks below SSL low but closes back above (Wick Reversal)
-sweep_buy = not na(active_ssl) and (low < active_ssl) and (close > active_ssl)
-
-// Bearish Sweep: Price breaks above BSL high but closes back below (Wick Reversal)
+// 6. Sweep Signals (Stop Hunt Reversals)
+sweep_buy  = not na(active_ssl) and (low < active_ssl) and (close > active_ssl)
 sweep_sell = not na(active_bsl) and (high > active_bsl) and (close < active_bsl)
 
-plotshape(show_sweep and sweep_buy, title="SWEEP BUY", style=shape.triangleup, location=location.belowbar, 
-          color=#00E676, size=size.normal, text="SWEEP BUY")
+plotshape(show_sweep and sweep_buy, title="SWEEP BUY", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.normal, text="SWEEP BUY")
+plotshape(show_sweep and sweep_sell, title="SWEEP SELL", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.normal, text="SWEEP SELL")
 
-plotshape(show_sweep and sweep_sell, title="SWEEP SELL", style=shape.triangledown, location=location.abovebar, 
-          color=#FF1744, size=size.normal, text="SWEEP SELL")
-
-// Quick Live Levels Plot (Visible even if lines are off-screen on mobile)
-plot(active_bsl, title="Active BSL Line", color=color.new(color.red, 30), linewidth=1, style=plot.style_stepline)
-plot(active_ssl, title="Active SSL Line", color=color.new(color.green, 30), linewidth=1, style=plot.style_stepline)
+// 7. Live Level Step-Lines
+plot(show_bsl ? active_bsl : na, title="BSL Price Level", color=color.red, linewidth=1, style=plot.style_stepline)
+plot(show_ssl ? active_ssl : na, title="SSL Price Level", color=color.green, linewidth=1, style=plot.style_stepline)
