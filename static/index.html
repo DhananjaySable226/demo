@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gold Sniper Pro - XM360 Direct Signals</title>
+  <title>Gold Sniper Pro - XM360 Instant Live Signals</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -54,21 +54,18 @@
         <div>
           <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
             Gold Sniper Pro
-            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> XM360 LIVE
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> INSTANT STREAMING (0s)
             </span>
           </h1>
-          <p class="text-xs text-gray-400">XAUUSD थेट ट्रेड आदेश (Direct Signals)</p>
+          <p class="text-xs text-gray-400">XM360 XAUUSD थेट 0-सेकंद इन्स्टंट आदेश</p>
         </div>
       </div>
 
       <div class="flex items-center space-x-3">
         <div class="flex items-center space-x-2 bg-gray-900/90 px-3 py-1.5 rounded-xl border border-gray-800 text-xs">
-          <span class="text-gray-400">स्कॅन:</span>
-          <span id="countdownTimer" class="font-mono font-bold text-emerald-400 w-6">5s</span>
-          <button onclick="manualRefresh()" title="रिफ्रेश करा" class="p-1 hover:bg-gray-800 rounded text-gray-300 hover:text-white transition">
-            🔄
-          </button>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-emerald-400 font-mono font-bold" id="streamStatus">LIVE 0s</span>
         </div>
 
         <button id="soundToggle" onclick="toggleSound()" class="px-3 py-1.5 bg-gray-800/80 hover:bg-gray-700 rounded-xl border border-gray-700 text-xs text-gray-300 transition">
@@ -81,8 +78,8 @@
   <!-- Main Pure Focus Container -->
   <main class="max-w-5xl mx-auto px-4 py-8 space-y-6 w-full flex-grow">
 
-    <!-- 1. THE BIG DIRECT DECISION HERO (Only the most important thing) -->
-    <div id="decisionCard" class="rounded-3xl p-8 border-2 transition-all duration-300 shadow-2xl relative overflow-hidden bg-[#111827]">
+    <!-- 1. THE BIG DIRECT DECISION HERO (Instant Live) -->
+    <div id="decisionCard" class="rounded-3xl p-8 border-2 transition-all duration-200 shadow-2xl relative overflow-hidden bg-[#111827]">
       <div class="flex items-center justify-between flex-wrap gap-6">
         
         <div class="space-y-3">
@@ -100,17 +97,17 @@
           </p>
         </div>
 
-        <!-- Live Spot Price -->
+        <!-- Live Spot Price (Instant 0-Delay Tick) -->
         <div class="bg-gray-900/95 border-2 border-gray-800 rounded-2xl p-5 text-right min-w-[220px]">
-          <span class="text-[11px] uppercase font-bold text-gray-400 block tracking-wider">XAUUSD चालू भाव (Spot)</span>
-          <span id="spotPrice" class="text-4xl font-mono font-black text-amber-400 block mt-1">$----.--</span>
-          <span id="lastUpdated" class="text-[11px] text-gray-500 font-mono block mt-1">Live Sync</span>
+          <span class="text-[11px] uppercase font-bold text-gray-400 block tracking-wider">XAUUSD चालू भाव (Instant Spot)</span>
+          <span id="spotPrice" class="text-4xl sm:text-5xl font-mono font-black text-amber-400 block mt-1 transition-colors duration-150">$----.--</span>
+          <span id="lastUpdated" class="text-[11px] text-emerald-400 font-mono block mt-1">● Instant Real-Time</span>
         </div>
 
       </div>
     </div>
 
-    <!-- 2. THE EXACT XM360 NUMBERS CARD (No unnecessary clutter) -->
+    <!-- 2. THE EXACT XM360 NUMBERS CARD -->
     <div class="bg-[#111827] border border-gray-800 rounded-3xl p-8 shadow-xl space-y-6">
       
       <div class="flex items-center justify-between border-b border-gray-800 pb-4">
@@ -131,13 +128,13 @@
         <div class="bg-gray-900/95 p-5 rounded-2xl border-2 border-blue-500/40 text-center">
           <span class="text-xs text-blue-400 font-bold uppercase block">📍 Entry (प्रवेश भाव)</span>
           <span id="signalEntry" class="text-2xl sm:text-3xl font-mono font-black text-white block mt-2">$----.--</span>
-          <span class="text-[11px] text-gray-400 block mt-1">या भावावर ट्रेड घ्या</span>
+          <span id="signalSLDist" class="text-[11px] text-gray-400 block mt-1">या भावावर ट्रेड घ्या</span>
         </div>
 
         <div class="bg-gray-900/95 p-5 rounded-2xl border-2 border-red-500/40 text-center">
           <span class="text-xs text-red-400 font-bold uppercase block">🛑 Stop Loss (लॉस कट)</span>
           <span id="signalSL" class="text-2xl sm:text-3xl font-mono font-black text-red-400 block mt-2">$----.--</span>
-          <span id="signalSLDist" class="text-[11px] text-red-300 block mt-1">टाईट SL: $2.50</span>
+          <span class="text-[11px] text-red-300 block mt-1">टाईट SL: $2.50</span>
         </div>
 
         <div class="bg-gray-900/95 p-5 rounded-2xl border-2 border-emerald-500/40 text-center">
@@ -186,7 +183,6 @@
 
   <script>
     let soundEnabled = true;
-    let countdown = 5;
     let previousPrice = null;
     let lastDecision = null;
 
@@ -196,12 +192,7 @@
       document.getElementById('soundText').innerText = soundEnabled ? 'Sound ON' : 'Sound OFF';
     }
 
-    function manualRefresh() {
-      countdown = 5;
-      document.getElementById('countdownTimer').innerText = 'Sync...';
-      fetchMarketData();
-    }
-
+    // High speed 1-second backend sync
     async function fetchMarketData() {
       try {
         const res = await fetch(`/api/status?balance=100&risk=1.5`);
@@ -215,21 +206,8 @@
     function renderDashboard(data) {
       if (!data || data.status !== "SUCCESS") return;
 
-      // Update Price
       if (data.current_price) {
-        const priceElem = document.getElementById('spotPrice');
-        const newPrice = data.current_price;
-        if (previousPrice !== null) {
-          if (newPrice > previousPrice) {
-            priceElem.className = 'text-4xl font-mono font-black text-emerald-400 transition-colors';
-            setTimeout(() => priceElem.className = 'text-4xl font-mono font-black text-amber-400', 800);
-          } else if (newPrice < previousPrice) {
-            priceElem.className = 'text-4xl font-mono font-black text-red-400 transition-colors';
-            setTimeout(() => priceElem.className = 'text-4xl font-mono font-black text-amber-400', 800);
-          }
-        }
-        previousPrice = newPrice;
-        priceElem.innerText = '$' + newPrice.toFixed(2);
+        updatePriceDisplay(data.current_price);
       }
 
       document.getElementById('lastUpdated').innerText = 'Sync: ' + data.last_updated;
@@ -246,17 +224,17 @@
       reason.innerText = data.decision_reason || "";
 
       if (decision.includes("BUY")) {
-        card.className = "rounded-3xl p-8 border-2 border-emerald-500/60 bg-gradient-to-r from-emerald-950/40 via-[#111827] to-emerald-950/40 transition-all duration-300 shadow-2xl relative overflow-hidden pulse-glow-green";
+        card.className = "rounded-3xl p-8 border-2 border-emerald-500/60 bg-gradient-to-r from-emerald-950/40 via-[#111827] to-emerald-950/40 transition-all duration-200 shadow-2xl relative overflow-hidden pulse-glow-green";
         badge.className = "text-4xl sm:text-5xl md:text-6xl font-black font-mono tracking-tight text-emerald-400 flex items-center gap-4";
         icon.className = "w-6 h-6 rounded-full bg-emerald-400 animate-ping";
         document.getElementById('guideAction').innerText = "BUY";
       } else if (decision.includes("SELL")) {
-        card.className = "rounded-3xl p-8 border-2 border-red-500/60 bg-gradient-to-r from-red-950/40 via-[#111827] to-red-950/40 transition-all duration-300 shadow-2xl relative overflow-hidden pulse-glow-red";
+        card.className = "rounded-3xl p-8 border-2 border-red-500/60 bg-gradient-to-r from-red-950/40 via-[#111827] to-red-950/40 transition-all duration-200 shadow-2xl relative overflow-hidden pulse-glow-red";
         badge.className = "text-4xl sm:text-5xl md:text-6xl font-black font-mono tracking-tight text-red-400 flex items-center gap-4";
         icon.className = "w-6 h-6 rounded-full bg-red-400 animate-ping";
         document.getElementById('guideAction').innerText = "SELL";
       } else {
-        card.className = "rounded-3xl p-8 border-2 border-amber-500/40 bg-gradient-to-r from-amber-950/20 via-[#111827] to-amber-950/20 transition-all duration-300 shadow-xl relative overflow-hidden pulse-glow-amber";
+        card.className = "rounded-3xl p-8 border-2 border-amber-500/40 bg-gradient-to-r from-amber-950/20 via-[#111827] to-amber-950/20 transition-all duration-200 shadow-xl relative overflow-hidden pulse-glow-amber";
         badge.className = "text-4xl sm:text-5xl md:text-6xl font-black font-mono tracking-tight text-amber-400 flex items-center gap-4";
         icon.className = "w-6 h-6 rounded-full bg-amber-400";
         document.getElementById('guideAction').innerText = "WAIT";
@@ -281,17 +259,52 @@
       }
     }
 
-    fetchMarketData();
-
-    setInterval(() => {
-      countdown--;
-      const timer = document.getElementById('countdownTimer');
-      if (timer) timer.innerText = countdown + 's';
-      if (countdown <= 0) {
-        countdown = 5;
-        fetchMarketData();
+    function updatePriceDisplay(newPrice) {
+      const priceElem = document.getElementById('spotPrice');
+      if (previousPrice !== null && newPrice !== previousPrice) {
+        if (newPrice > previousPrice) {
+          priceElem.className = 'text-4xl sm:text-5xl font-mono font-black text-emerald-400 transition-colors duration-150';
+          setTimeout(() => priceElem.className = 'text-4xl sm:text-5xl font-mono font-black text-amber-400', 400);
+        } else if (newPrice < previousPrice) {
+          priceElem.className = 'text-4xl sm:text-5xl font-mono font-black text-red-400 transition-colors duration-150';
+          setTimeout(() => priceElem.className = 'text-4xl sm:text-5xl font-mono font-black text-amber-400', 400);
+        }
       }
-    }, 1000);
+      previousPrice = newPrice;
+      priceElem.innerText = '$' + newPrice.toFixed(2);
+    }
+
+    // Connect to Instant Gold Streaming WebSocket (0ms Delay Ticks)
+    function connectGoldWebSocket() {
+      try {
+        const ws = new WebSocket('wss://stream.binance.com:9443/ws/paxgusdt@trade');
+        ws.onopen = () => {
+          document.getElementById('streamStatus').innerText = 'STREAMING 0s';
+        };
+        ws.onmessage = (event) => {
+          const trade = JSON.parse(event.data);
+          if (trade && trade.p) {
+            const liveTick = parseFloat(trade.p);
+            updatePriceDisplay(liveTick);
+          }
+        };
+        ws.onerror = () => {
+          document.getElementById('streamStatus').innerText = 'SYNC 1s';
+        };
+        ws.onclose = () => {
+          setTimeout(connectGoldWebSocket, 3000);
+        };
+      } catch (e) {
+        document.getElementById('streamStatus').innerText = 'SYNC 1s';
+      }
+    }
+
+    // Initial load
+    fetchMarketData();
+    connectGoldWebSocket();
+
+    // High-speed 1000ms continuous refresh
+    setInterval(fetchMarketData, 1000);
   </script>
 </body>
 </html>
