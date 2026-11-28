@@ -1,0 +1,114 @@
+//@version=5
+indicator("Gold Institutional Liquidity Scanner [SMC]", shorttitle="Gold Liquidity [SMC]", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+
+// ==========================================
+// 1. INPUT SETTINGS
+// ==========================================
+grp_liq   = "1. Liquidity Pools (BSL / SSL)"
+show_bsl  = input.bool(true, "Show Buy-Side Liquidity (BSL - वरचे SL)", group=grp_liq)
+show_ssl  = input.bool(true, "Show Sell-Side Liquidity (SSL - खालचे SL)", group=grp_liq)
+pivot_len = input.int(5, "Swing Detection Length", minval=2, maxval=20, group=grp_liq)
+eq_thresh = input.float(0.8, "Equal High/Low Threshold ($)", minval=0.1, step=0.1, group=grp_liq)
+
+grp_fvg   = "2. Fair Value Gaps (FVG - Imbalance)"
+show_fvg  = input.bool(true, "Show Fair Value Gaps (FVG)", group=grp_fvg)
+fvg_min_sz= input.float(0.6, "Min FVG Size ($)", minval=0.1, step=0.1, group=grp_fvg)
+fvg_extend= input.int(20, "FVG Box Length (Bars)", minval=5, maxval=100, group=grp_fvg)
+
+grp_alerts= "3. Signals & Sweeps"
+show_sweep= input.bool(true, "Show Liquidity Sweep Signals (हंट एन्ट्री)", group=grp_alerts)
+
+// ==========================================
+// 2. COLORS
+// ==========================================
+color_bsl       = color.new(color.red, 20)
+color_ssl       = color.new(color.green, 20)
+color_bull_fvg  = color.new(color.teal, 82)
+color_bear_fvg  = color.new(color.orange, 82)
+color_sweep_buy = color.new(#00E676, 0)
+color_sweep_sell= color.new(#FF1744, 0)
+
+// ==========================================
+// 3. PIVOT HIGH / LOW (LIQUIDITY POOLS)
+// ==========================================
+p_high = ta.pivothigh(high, pivot_len, pivot_len)
+p_low  = ta.pivotlow(low, pivot_len, pivot_len)
+
+var float last_high = na
+var int   last_high_bar = na
+var float last_low  = na
+var int   last_low_bar  = na
+
+var line bsl_line = na
+var line ssl_line = na
+
+// Buy-Side Liquidity (Equal Highs or Swing Highs)
+if not na(p_high)
+    high_price = high[pivot_len]
+    high_bar   = bar_index - pivot_len
+    
+    is_eqh = not na(last_high) and math.abs(high_price - last_high) <= eq_thresh
+    
+    if show_bsl
+        lbl_text = is_eqh ? "⚡ EQH (Major BSL Liquidity)" : "BSL (Stop-Loss Pool)"
+        bsl_line := line.new(x1=high_bar, y1=high_price, x2=bar_index + 10, y2=high_price, color=color_bsl, width=is_eqh ? 2 : 1, style=line.style_dashed)
+        label.new(x=bar_index + 2, y=high_price, text=lbl_text, color=color.new(color.red, 10), textcolor=color.white, style=label.style_label_left, size=size.tiny)
+    
+    last_high := high_price
+    last_high_bar := high_bar
+
+// Sell-Side Liquidity (Equal Lows or Swing Lows)
+if not na(p_low)
+    low_price = low[pivot_len]
+    low_bar   = bar_index - pivot_len
+    
+    is_eql = not na(last_low) and math.abs(low_price - last_low) <= eq_thresh
+    
+    if show_ssl
+        lbl_text = is_eql ? "⚡ EQL (Major SSL Liquidity)" : "SSL (Stop-Loss Pool)"
+        ssl_line := line.new(x1=low_bar, y1=low_price, x2=bar_index + 10, y2=low_price, color=color_ssl, width=is_eql ? 2 : 1, style=line.style_dashed)
+        label.new(x=bar_index + 2, y=low_price, text=lbl_text, color=color.new(color.green, 10), textcolor=color.white, style=label.style_label_left, size=size.tiny)
+        
+    last_low := low_price
+    last_low_bar := low_bar
+
+// ==========================================
+// 4. FAIR VALUE GAPS (FVG / IMBALANCE)
+// ==========================================
+bullish_fvg = show_fvg and (low[0] - high[2] >= fvg_min_sz)
+bearish_fvg = show_fvg and (low[2] - high[0] >= fvg_min_sz)
+
+if bullish_fvg
+    fvg_top = low[0]
+    fvg_bot = high[2]
+    box.new(left=bar_index - 1, top=fvg_top, right=bar_index + fvg_extend, bottom=fvg_bot, 
+            border_color=color.teal, bgcolor=color_bull_fvg, border_style=line.style_dotted)
+
+if bearish_fvg
+    fvg_top = low[2]
+    fvg_bot = high[0]
+    box.new(left=bar_index - 1, top=fvg_top, right=bar_index + fvg_extend, bottom=fvg_bot, 
+            border_color=color.orange, bgcolor=color_bear_fvg, border_style=line.style_dotted)
+
+// ==========================================
+// 5. LIQUIDITY SWEEP SIGNALS (STOP HUNTS)
+// ==========================================
+// Bullish Sweep: Price spikes below last SSL low but closes back inside (Hammer / Wick Reversal)
+sweep_ssl = not na(last_low) and (low < last_low) and (close > last_low) and (close > open)
+
+// Bearish Sweep: Price spikes above last BSL high but closes back inside (Shooting Star / Wick Reversal)
+sweep_bsl = not na(last_high) and (high > last_high) and (close < last_high) and (close < open)
+
+plotshape(show_sweep and sweep_ssl, title="Bullish Liquidity Sweep (BUY)", 
+          style=shape.triangleup, location=location.belowbar, color=color_sweep_buy, 
+          size=size.small, text="SWEEP BUY\n(Liquidity Hunted)")
+
+plotshape(show_sweep and sweep_bsl, title="Bearish Liquidity Sweep (SELL)", 
+          style=shape.triangledown, location=location.abovebar, color=color_sweep_sell, 
+          size=size.small, text="SWEEP SELL\n(Liquidity Hunted)")
+
+// ==========================================
+// 6. ALERTS
+// ==========================================
+alertcondition(sweep_ssl, title="Bullish Liquidity Sweep Alert", message="[Gold Sniper] SSL Liquidity Hunted! Big buyers stepped in. Look for BUY entry on XAUUSD!")
+alertcondition(sweep_bsl, title="Bearish Liquidity Sweep Alert", message="[Gold Sniper] BSL Liquidity Hunted! Big sellers defended resistance. Look for SELL entry on XAUUSD!")
