@@ -1,57 +1,32 @@
 //@version=5
-indicator("Gold Institutional Liquidity Scanner [SMC]", shorttitle="Gold Liquidity [SMC]", overlay=true, max_lines_count=500, max_boxes_count=500, max_labels_count=500)
+indicator("Gold Institutional Liquidity Scanner [SMC]", shorttitle="Gold Liquidity [SMC]", overlay=true)
 
-// 1. Inputs
-show_bsl   = input.bool(true, "Show Buy-Side Liquidity (BSL - वरचे SL)")
-show_ssl   = input.bool(true, "Show Sell-Side Liquidity (SSL - खालचे SL)")
-pivot_len  = input.int(5, "Swing Lookback", minval=2, maxval=20)
-show_fvg   = input.bool(true, "Show Fair Value Gaps (FVG)")
-show_sweep = input.bool(true, "Show Sweep Signals")
+// 1. Settings
+show_bsl  = input.bool(true, "Show BSL (वरचे स्टॉप लॉस - Red Line)")
+show_ssl  = input.bool(true, "Show SSL (खालचे स्टॉप लॉस - Green Line)")
+pivot_len = input.int(5, "Swing Length (कॅन्डल्स)", minval=2, maxval=20)
 
-// 2. Swings
+// 2. Swing Liquidity Calculation (No Indentation Required)
 ph = ta.pivothigh(high, pivot_len, pivot_len)
 pl = ta.pivotlow(low, pivot_len, pivot_len)
 
-var float active_bsl = na
-var float active_ssl = na
+active_bsl = ta.valuewhen(not na(ph), high[pivot_len], 0)
+active_ssl = ta.valuewhen(not na(pl), low[pivot_len], 0)
 
-var line line_bsl = na
-var line line_ssl = na
-var label lbl_bsl = na
-var label lbl_ssl = na
+// 3. Draw Continuous Liquidity Lines on Chart
+plot(show_bsl ? active_bsl : na, title="BSL (Red - Top Liquidity)", color=color.red, linewidth=2, style=plot.style_linebr)
+plot(show_ssl ? active_ssl : na, title="SSL (Green - Bottom Liquidity)", color=color.green, linewidth=2, style=plot.style_linebr)
 
-// 3. Draw BSL (Resistance Liquidity Pool)
-if not na(ph)
-    active_bsl := high[pivot_len]
-    if show_bsl
-        line.delete(line_bsl)
-        label.delete(lbl_bsl)
-        line_bsl := line.new(bar_index - pivot_len, active_bsl, bar_index + 20, active_bsl, color=color.red, width=2, style=line.style_dashed, extend=extend.right)
-        lbl_bsl := label.new(bar_index, active_bsl, "🔴 BSL (Liquidity)", color=color.red, textcolor=color.white, style=label.style_label_left, size=size.small)
-
-// 4. Draw SSL (Support Liquidity Pool)
-if not na(pl)
-    active_ssl := low[pivot_len]
-    if show_ssl
-        line.delete(line_ssl)
-        label.delete(lbl_ssl)
-        line_ssl := line.new(bar_index - pivot_len, active_ssl, bar_index + 20, active_ssl, color=color.green, width=2, style=line.style_dashed, extend=extend.right)
-        lbl_ssl := label.new(bar_index, active_ssl, "🟢 SSL (Liquidity)", color=color.green, textcolor=color.white, style=label.style_label_left, size=size.small)
-
-// 5. Fair Value Gaps (FVG)
-if show_fvg and (low[0] > high[2])
-    box.new(bar_index - 1, low[0], bar_index + 15, high[2], border_color=color.teal, bgcolor=color.new(color.teal, 85))
-
-if show_fvg and (low[2] > high[0])
-    box.new(bar_index - 1, low[2], bar_index + 15, high[0], border_color=color.orange, bgcolor=color.new(color.orange, 85))
-
-// 6. Sweep Signals (Stop Hunt Reversals)
+// 4. Liquidity Sweep Signals (Stop Hunt Reversals)
 sweep_buy  = not na(active_ssl) and (low < active_ssl) and (close > active_ssl)
 sweep_sell = not na(active_bsl) and (high > active_bsl) and (close < active_bsl)
 
-plotshape(show_sweep and sweep_buy, title="SWEEP BUY", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.normal, text="SWEEP BUY")
-plotshape(show_sweep and sweep_sell, title="SWEEP SELL", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.normal, text="SWEEP SELL")
+plotshape(sweep_buy, title="SWEEP BUY", style=shape.triangleup, location=location.belowbar, color=color.green, size=size.normal, text="SWEEP BUY")
+plotshape(sweep_sell, title="SWEEP SELL", style=shape.triangledown, location=location.abovebar, color=color.red, size=size.normal, text="SWEEP SELL")
 
-// 7. Live Level Step-Lines
-plot(show_bsl ? active_bsl : na, title="BSL Price Level", color=color.red, linewidth=1, style=plot.style_stepline)
-plot(show_ssl ? active_ssl : na, title="SSL Price Level", color=color.green, linewidth=1, style=plot.style_stepline)
+// 5. Fair Value Gaps (FVG Markers)
+fvg_up = low[0] > high[2]
+fvg_dn = low[2] > high[0]
+
+plotshape(fvg_up, title="Bullish FVG", style=shape.square, location=location.belowbar, color=color.teal, size=size.tiny)
+plotshape(fvg_dn, title="Bearish FVG", style=shape.square, location=location.abovebar, color=color.orange, size=size.tiny)
